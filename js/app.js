@@ -62,7 +62,7 @@ function viewOnboard() {
   ui.draft = ui.draft || P.defaultSettings();
   const d = ui.draft;
   return `<main class="view onboard">
-    <div class="onboard-hero"><img src="${tink.IMG.full}" alt="Tink the Strong"><div class="bubble"><b>Tink the Strong</b>Fresh recruit, huh? I'm Tink. Pick your days, and I'll pick your drills, watch your form, and tell you when you've earned the next level.</div></div>
+    <div class="onboard-hero"><img src="${tink.POSE.salute}" alt="Tink the Strong"><div class="bubble"><b>Tink the Strong</b>Fresh recruit, huh? I'm Tink. Pick your days, and I'll pick your drills, watch your form, and tell you when you've earned the next level.</div></div>
     <h3>Which days will you train?</h3>
     ${dayPicker(d.days, 'draftDay')}
     <h3>Equipment</h3>
@@ -116,7 +116,8 @@ function viewHome() {
   const next = P.nextTrainingDay(S, today);
   const greetKey = `${training}${done}${!!S.active}`;
   if (!ui.greet || ui.greetKey !== greetKey) { ui.greet = tink.greeting(S, { training, done, active: !!S.active }); ui.greetKey = greetKey; }
-  const [line] = ui.greet;
+  const [line, mood] = ui.greet;
+  const scenePose = tink.POSE[tink.POSE_FOR[mood]] || tink.POSE.ready;
   const n = S.history.length;
   const nextBloom = (Math.floor(n / 15) + 1) * 15;
   let title = "Today's trail";
@@ -134,7 +135,7 @@ function viewHome() {
         <path d="M210 236 Q300 216 390 232 V290 H260 Z" fill="#5a8a43"/>
       </svg>
       <div class="tree sway">${treeSvg(n)}</div>
-      <img class="scene-tink" src="${tink.IMG.full}" alt="Tink the Strong">
+      <img class="scene-tink" src="${scenePose}" alt="Tink the Strong">
       <div class="bubble scene-bubble"><b>Tink the Strong</b>${esc(line)}</div>
       <div class="chip leaves"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14 Q2 2 14 2 Q14 14 2 14 Z" fill="#7fbf5a" stroke="#1f2d1f" stroke-width="1.5"/></svg>${n} ${n === 1 ? 'leaf' : 'leaves'} · blossom at ${nextBloom}</div>
     </section>
@@ -245,7 +246,7 @@ function stepModal(stepId) {
 }
 
 function viewHistory() {
-  if (!S.history.length) return `<h1>Journal</h1><div class="coach"><img src="${tink.IMG.smirk}" alt=""><div class="bubble">Empty journal, cadet. Your first entry is waiting on the Trail tab.</div></div>`;
+  if (!S.history.length) return `<h1>Journal</h1><div class="coach pose"><img src="${tink.POSE.ready}" alt=""><div class="bubble">Empty journal, cadet. Your first entry is waiting on the Trail tab.</div></div>`;
   return `<h1>Journal</h1><p class="muted">${S.history.length} workouts · ${S.history.length} leaves on your tree</p>` + S.history.slice().reverse().map(h => `
     <div class="card"><div class="row"><b>${fmtDate(h.started)}</b><span class="muted small">${Math.round((h.ended - h.started) / 60000)} min</span></div>
     ${h.exercises.map(e => {
@@ -324,7 +325,7 @@ async function openCamera(i) {
     return;
   }
   if (!c.running) return;
-  tink.say('countdown', { where: 'cam', ms: 5200 });
+  tink.show(['Get in position, cadet.', "Places! I'm watching."][Math.floor(Math.random() * 2)], 'pose-aim', { where: 'cam', ms: 5200 });
   for (let n = 5; n > 0; n--) {
     if (!c.running) return;
     msg.innerHTML = `<b class="count">${n}</b><br><small>${check.tip}</small>`;
@@ -436,7 +437,7 @@ function startRest(i, line) {
   };
   const restLine = ['Rest. Breathe. Don\'t get comfy.', "Catch your breath. I'll wait. Barely.", 'Shake it out. Sip some water.'][ex.sets.length % 3];
   overlay(`<div class="rest">
-    <div class="rest-tink"><img src="${tink.IMG.sleepy}" alt=""><div class="bubble">${esc(line ? line[0] : restLine)}</div></div>
+    <div class="rest-tink pose"><img src="${tink.POSE.rest}" alt=""><div class="bubble">${esc(line ? line[0] : restLine)}</div></div>
     <div class="muted">Rest</div><div class="big-num" id="restNum">${left}</div>
     <div>Set ${ex.sets.length}: <b>${last.value} ${unit(step)}</b>${last.verified ? ` · form <span class="score ${scoreClass(last.score)}">${last.score}%</span>` : ''}</div>
     ${last.verified && last.partials ? `<div class="small muted">${last.partials} partial rep${last.partials > 1 ? 's' : ''} didn't count. Full range, cadet!</div>` : ''}
@@ -555,7 +556,7 @@ const actions = {
     ui.view = 'home'; ui.greet = null;
     const up = msgs.some(m => m.kind === 'up'), down = msgs.some(m => m.kind === 'down');
     const line = up ? 'Level up! New drill unlocked. You earned it, cadet.' : "Mission complete! ...I'm proud of you. Don't tell anyone.";
-    ui.modal = `<div class="coach big-coach"><img src="${tink.IMG.cheer}" alt=""><div class="bubble">${line}</div></div>
+    ui.modal = `<div class="coach big-coach pose"><img src="${down && !up ? tink.POSE.worried : tink.POSE.cheer}" alt=""><div class="bubble">${line}</div></div>
       <h2>Workout complete</h2>
       <div class="chip leaves">+1 leaf on your tree · ${S.history.length} total</div>
       ${a.exercises.map(e => { const f = findStep(e.stepId); return `<div class="hist-row"><span>${f.step.name}</span><span>${e.sets.map(s => s.value).join(' · ') || 'skipped'}</span></div>`; }).join('')}

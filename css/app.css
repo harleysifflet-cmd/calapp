@@ -39,6 +39,11 @@ h3 { margin: 24px 0 8px; font-size: 14px; color: var(--muted); text-transform: u
 .coach .bubble { flex: 1; margin-bottom: 18px; }
 .small-coach img { width: 72px; }
 .big-coach img { width: 120px; }
+.coach.pose img { width: auto; height: 210px; }
+.coach.pose .bubble { margin-bottom: 110px; }
+.rest-tink.pose img { width: auto; height: 230px; }
+.rest-tink.pose .bubble { margin-bottom: 140px; }
+#tink.pose img { width: auto; height: 170px; }
 
 #tink { position: fixed; left: 10px; right: 10px; top: calc(var(--safe-top) + 8px); z-index: 50; display: flex; align-items: flex-start; gap: 4px; pointer-events: none; max-width: 540px; margin: 0 auto; }
 #tink img { width: 84px; flex: none; filter: drop-shadow(2px 2px 0 rgba(31,45,31,.35)); }

@@ -10,6 +10,18 @@ export const IMG = {
   worried: 'img/tink/worried.png',
   sleepy: 'img/tink/sleepy.png',
 };
+// Full-body poses (from Codex, design/tink/*.png)
+export const POSE = {
+  ready: 'img/tink/pose-ready.png',
+  salute: 'img/tink/pose-salute.png',
+  aim: 'img/tink/pose-aim.png',
+  cheer: 'img/tink/pose-cheer.png',
+  worried: 'img/tink/pose-worried.png',
+  rest: 'img/tink/pose-rest.png',
+  tapping: 'img/tink/pose-tapping.png',
+};
+// Which full-body pose fits each face mood (for the home scene)
+export const POSE_FOR = { determined: 'salute', smirk: 'ready', sleepy: 'rest', cheer: 'cheer', worried: 'worried', shout: 'aim', tapping: 'tapping' };
 
 // Form cues (keys match checks.js CUES) in Tink's voice: [text, mood]
 const CUE_LINES = {
@@ -52,8 +64,24 @@ const LINES = {
 
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
+// The most recent scheduled training day before today, if it was skipped.
+function missedDay(state) {
+  if (!state.history.length) return null;
+  const first = Math.min(...state.history.map(x => x.started));
+  for (let i = 1; i <= 7; i++) {
+    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
+    if (d.getTime() < first) return null;
+    if (!state.settings.days.includes(d.getDay())) continue;
+    const hit = state.history.some(x => new Date(x.started).toDateString() === d.toDateString());
+    return hit ? null : d;
+  }
+  return null;
+}
+
 export function greeting(state, { training, done, active }) {
   const h = new Date().getHours();
+  const missed = !active && !done ? missedDay(state) : null;
+  if (missed) return [`You skipped ${missed.toLocaleDateString(undefined, { weekday: 'long' })}, cadet. I noticed. Let's make up for it.`, 'tapping'];
   if (active) return ["Back already? Let's finish what we started.", 'determined'];
   if (done) return pick([['Done for today. Go eat something green.', 'smirk'], ['Training done! Rest up, cadet. You earned it.', 'smirk']]);
   if (!training) return pick([['Rest day. Muscles grow while you rest. Stretch a little.', 'sleepy'], ["Day off, cadet. Even trees don't grow every hour.", 'sleepy']]);
@@ -79,8 +107,9 @@ let hideT = null;
 export function show(text, mood = 'determined', { speak = true, ms = 4200, where = 'float' } = {}) {
   let el = document.getElementById('tink');
   if (!el) { el = document.createElement('div'); el.id = 'tink'; document.body.appendChild(el); }
-  el.className = 'tink-bubble ' + where;
-  el.innerHTML = `<img src="${IMG[mood] || IMG.determined}" alt=""><div><b>Tink</b><span></span></div>`;
+  const pose = POSE[mood] && !IMG[mood] ? POSE[mood] : (mood.startsWith('pose-') ? POSE[mood.slice(5)] : null);
+  el.className = 'tink-bubble ' + where + (pose ? ' pose' : '');
+  el.innerHTML = `<img src="${pose || IMG[mood] || IMG.determined}" alt=""><div><b>Tink</b><span></span></div>`;
   el.querySelector('span').textContent = text;
   el.hidden = false;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');

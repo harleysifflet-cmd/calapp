@@ -1,8 +1,9 @@
 // Offline support: app shell is network-first (so updates arrive), MediaPipe files are cache-first.
-const SHELL = 'calapp-shell-v2';
+const SHELL = 'calapp-shell-v3';
 const LIBS = 'calapp-libs-v1';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/exercises.js', 'js/checks.js', 'js/tracker.js', 'js/planner.js', 'js/tink.js', 'manifest.webmanifest', 'icons/icon-180.png',
-  'img/tink/full.png', 'img/tink/determined.png', 'img/tink/shout.png', 'img/tink/smirk.png', 'img/tink/cheer.png', 'img/tink/worried.png', 'img/tink/sleepy.png'];
+  'img/tink/full.png', 'img/tink/determined.png', 'img/tink/shout.png', 'img/tink/smirk.png', 'img/tink/cheer.png', 'img/tink/worried.png', 'img/tink/sleepy.png',
+  'img/tink/pose-ready.png', 'img/tink/pose-salute.png', 'img/tink/pose-aim.png', 'img/tink/pose-cheer.png', 'img/tink/pose-worried.png', 'img/tink/pose-rest.png', 'img/tink/pose-tapping.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
