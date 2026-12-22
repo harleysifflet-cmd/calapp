@@ -23,13 +23,27 @@ export function loadLandmarker() {
 }
 
 // ---- Voice ----
+// onCue / onEvent are set by the app so Tink can say things in her own words.
 export const voice = {
   enabled: true,
   last: {},
+  voiceName: null,
+  onCue: null,
+  onEvent: null,
   unlock() {
     if (!('speechSynthesis' in window)) return;
     const u = new SpeechSynthesisUtterance(' ');
     u.volume = 0; speechSynthesis.speak(u);
+  },
+  voices() {
+    if (!('speechSynthesis' in window)) return [];
+    return speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  },
+  pickVoice() {
+    const vs = this.voices();
+    if (this.voiceName) { const v = vs.find(v => v.name === this.voiceName); if (v) return v; }
+    return vs.find(v => /premium/i.test(v.name)) || vs.find(v => /enhanced/i.test(v.name))
+      || vs.find(v => /samantha|karen|moira|tessa|serena/i.test(v.name)) || vs[0] || null;
   },
   say(text, { key = text, gap = 3500, interrupt = false } = {}) {
     if (!this.enabled || !('speechSynthesis' in window)) return;
@@ -38,10 +52,20 @@ export const voice = {
     this.last[key] = now;
     if (interrupt) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.rate = 1.05;
+    const v = this.pickVoice(); if (v) u.voice = v;
+    u.rate = 1.08; u.pitch = 1.25;
     speechSynthesis.speak(u);
   },
-  cue(key, gap) { if (CUES[key]) this.say(CUES[key], { key, gap }); },
+  cue(key, gap = 3500) {
+    const now = performance.now();
+    const k = 'cue:' + key;
+    if (this.last[k] && now - this.last[k] < gap) return;
+    this.last[k] = now;
+    if (this.onCue) this.onCue(key); else if (CUES[key]) this.say(CUES[key], { key, gap: 0 });
+  },
+  event(name, fallback) {
+    if (this.onEvent) this.onEvent(name); else if (fallback) this.say(fallback, { key: name });
+  },
 };
 
 // ---- Tracker ----
@@ -87,7 +111,7 @@ export class Tracker {
     const m = this.smooth;
 
     if (this.state === 'waiting') {
-      if (m >= c.start) { this.state = 'top'; voice.say('Go!', { key: 'go' }); }
+      if (m >= c.start) { this.state = 'top'; voice.event('go', 'Go!'); }
       this.status = { ok: true, cue: null, msg: this.state === 'top' ? 'Go!' : 'Get into the start position' };
       return this.status;
     }
@@ -126,7 +150,7 @@ export class Tracker {
       score = Math.max(0, score);
       this.reps++; this.repScores.push(score); this.lastRepAt = t;
       if (this.sayCounts) voice.say(String(this.reps), { key: 'rep' + this.reps, gap: 0 });
-      if (this.target && this.reps === this.target) voice.say('Target reached!', { key: 'target' });
+      if (this.target && this.reps === this.target) voice.event('target', 'Target reached!');
     } else if (this.repMin < c.partial) {
       this.partials++;
       const cue = (c.topOk && this.repMin <= c.goal) ? c.topCue : c.partialCue;
@@ -137,11 +161,11 @@ export class Tracker {
   _hold(p, t, dt) {
     const cue = this.check.valid(p);
     if (!cue) {
-      if (this.state !== 'holding') { this.state = 'holding'; voice.say('Hold!', { key: 'hold' }); }
+      if (this.state !== 'holding') { this.state = 'holding'; voice.event('hold', 'Hold!'); }
       this.started = true;
       this.goodMs += dt; this.badSince = 0;
       const s = Math.floor(this.goodMs / 1000);
-      if (this.target && s >= this.target && !this.announced.max) { this.announced.max = true; voice.say('Target reached! Finish when you\'re ready.'); }
+      if (this.target && s >= this.target && !this.announced.max) { this.announced.max = true; voice.event('holdTarget', 'Target reached!'); }
       else if (s > 0 && s % 10 === 0 && !this.announced[s]) { this.announced[s] = true; voice.say(String(s), { key: 's' + s, gap: 0 }); }
       this.status = { ok: true, cue: null, msg: 'Holding' };
     } else {
